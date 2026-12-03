@@ -1,6 +1,5 @@
 
 import argparse
-import json
 
 from langchain_core.messages import HumanMessage
 
@@ -18,34 +17,55 @@ def run_planner(project_path: str, task: str):
         "messages": [
             HumanMessage(content=task)
         ],
-        "plan": {},
-        "validation": {},
+        "revision_count": 0,
+        "max_revisions": 2,
+        "max_research_iterations": 10
     }
 
     result = graph.invoke(
         initial_state,
         config={
-            "recursion_limit": 20,
+            "recursion_limit": 30,
         },
     )
 
-    print("\n========== IMPLEMENTATION PLAN ==========\n")
+    plan = result["plan"]
+    validation = result["validation"]
 
-    print(
-        json.dumps(
-            result["plan"],
-            indent=2,
-        )
-    )
+    print("\nIMPLEMENTATION PLAN")
+    print("=" * 50)
 
-    print("\n========== VALIDATION REPORT ==========\n")
+    print(plan["task_summary"])
 
-    print(
-        json.dumps(
-            result["validation"],
-            indent=2,
-        )
-    )
+    print("\nIMPLEMENTATION STEPS")
+
+    for step in plan["implementation_steps"]:
+        print(f"\n{step['number']}. {step['title']}")
+        print(step["description"])
+        print(f"Files: {step['files']}")
+        print(f"Validation: {step['validation']}")
+
+    print("\nVALIDATION")
+    print("=" * 50)
+
+    print(f"Valid: {validation['is_valid']}")
+    print(f"Ready: {validation['ready_for_implementation']}")
+    print(f"Revisions: {result.get('revision_count', 0)}")
+
+    if validation["errors"]:
+        print("\nErrors:")
+        for error in validation["errors"]:
+            print(f"- {error}")
+
+    if validation["warnings"]:
+        print("\nWarnings:")
+        for warning in validation["warnings"]:
+            print(f"- {warning}")
+
+    if plan["open_questions"]:
+        print("\nOPEN QUESTIONS")
+        for question in plan["open_questions"]:
+            print(f"- {question}")
 
 
 def run_explorer(project_path: str):
@@ -75,7 +95,7 @@ def run_explorer(project_path: str):
         result = graph.invoke(
             initial_state,
             config={
-                "recursion_limit": 20,
+                "recursion_limit": 30,
             },
         )
 
