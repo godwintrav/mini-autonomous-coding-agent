@@ -1,87 +1,52 @@
-import json
 
-from coding_agent.explorer.scanner import scan_project
-from coding_agent.explorer.indexer import build_codebase_index
+from langchain_core.messages import SystemMessage
+
 from coding_agent.llm.provider import get_llm
+from coding_agent.explorer.tools import create_explorer_tools
 
 
-def scan_project_node(state: dict) -> dict:
-    """Discover Python files in the target project."""
+SYSTEM_PROMPT = """
+You are an AI software engineering assistant.
 
-    files = scan_project(state["project_path"])
+Your job is to understand and explain Python codebases.
 
-    return {
-        "files": files
-    }
+You have access to tools that allow you to explore the project.
 
+Guidelines:
 
-def index_codebase_node(state: dict) -> dict:
-    """Parse files and build the codebase index."""
+1. Explore the codebase before answering questions about its implementation.
+2. Use search_code to find relevant functions, classes or variables.
+3. Use read_file to inspect actual source code.
+4. Use get_file_dependencies to understand imports.
+5. Use list_files when you need to understand project structure.
+6. Follow dependencies across files when necessary.
+7. Do not assume how a function works without inspecting its implementation.
+8. Base your answers on the actual source code you have inspected.
+9. Include file names and line numbers when explaining implementation details.
+10. If the available evidence is insufficient, say so.
 
-    index = build_codebase_index(
-        project_path=state["project_path"],
-        files=state["files"],
-    )
+You do not need to inspect every file for every question.
+Only explore the parts of the codebase relevant to the user's question.
 
-    return {
-        "codebase_index": index
-    }
-
-
-def summarize_codebase_node(state: dict) -> dict:
-    """Use an LLM to understand and summarize the codebase."""
-
-    llm = get_llm()
-
-    index = state["codebase_index"]
-
-    # Keep the initial context reasonably small.
-    context = json.dumps(index, indent=2, default=str)
-
-    if len(context) > 40000:
-        context = context[:40000] + "\n[Context truncated]"
-
-    prompt = f"""
-You are an experienced Python software engineer.
-
-Your job is to analyse the structure of an existing Python project.
-
-Below is the structural index extracted from the project.
-
-PROJECT FILES:
-{state["files"]}
-
-CODEBASE INDEX:
-{context}
-
-Analyse the project and produce a report containing:
-
-1. Project Overview
-   - What does the project appear to do?
-
-2. Project Structure
-   - Explain the purpose of the different files and directories.
-
-3. Important Functions and Classes
-   - Identify important functions and classes.
-
-4. File Dependencies
-   - Explain how the files depend on each other.
-
-5. Architecture
-   - Identify architectural patterns such as routes, services,
-     repositories, models, and utilities where applicable.
-
-6. Potential Areas for Further Investigation
-   - Mention anything that would require reading actual source code
-     before making a confident conclusion.
-
-Only make claims supported by the supplied index.
-Do not invent functionality.
+When you have enough information, provide a clear and direct answer.
 """
 
-    response = llm.invoke(prompt)
 
-    return {
-        "summary": response.content
-    }
+def create_agent_node(tools):
+
+    llm = get_llm().bind_tools(tools)
+
+    def agent_node(state: dict):
+
+        messages = [
+            SystemMessage(content=SYSTEM_PROMPT),
+            *state["messages"],
+        ]
+
+        response = llm.invoke(messages)
+
+        return {
+            "messages": [response]
+        }
+
+    return agent_node

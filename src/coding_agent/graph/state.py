@@ -1,4 +1,7 @@
-from typing import TypedDict, Any
+from typing import Annotated, TypedDict, Any
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
+
 
 
 class ExplorerState(TypedDict):
@@ -9,3 +12,4 @@ class ExplorerState(TypedDict):
     codebase_index: dict[str, Any]
 
     summary: str
+    messages: Annotated[list[AnyMessage], add_messages]
