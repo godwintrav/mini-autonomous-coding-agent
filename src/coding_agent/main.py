@@ -5,6 +5,7 @@ from langchain_core.messages import HumanMessage
 
 from coding_agent.graph.workflow import build_explorer_graph
 from coding_agent.planning.workflow import build_planning_graph
+from coding_agent.implementation.runner import run_implementation
 
 
 def run_planner(project_path: str, task: str):
@@ -66,6 +67,58 @@ def run_planner(project_path: str, task: str):
         print("\nOPEN QUESTIONS")
         for question in plan["open_questions"]:
             print(f"- {question}")
+
+    # The implementation runner enforces these checks too. Check here
+    # before asking for approval so an unusable plan is never presented
+    # as ready to execute.
+    if not validation.get("is_valid"):
+        print("\nImplementation will not start: the plan is invalid.")
+        return result
+
+    if not validation.get("ready_for_implementation"):
+        print(
+            "\nImplementation will not start: resolve the open "
+            "questions before approving this plan."
+        )
+        return result
+
+    approval = input(
+        "\nRun the implementation workflow for this plan? [y/N]: "
+    ).strip().lower()
+
+    if approval not in {"y", "yes"}:
+        print("Implementation not started.")
+        return result
+
+    implementation = run_implementation(
+        project_path=project_path,
+        task=task,
+        plan=plan,
+        validation=validation,
+        approved=True,
+    )
+
+    print("\nIMPLEMENTATION RESULT")
+    print("=" * 50)
+    print(f"Status: {implementation['status']}")
+    print(implementation["summary"])
+
+    if implementation["errors"]:
+        print("\nErrors:")
+        for error in implementation["errors"]:
+            print(f"- {error}")
+
+    if implementation["change_summary"]:
+        print("\nFILE CHANGES")
+        for change in implementation["change_summary"]:
+            print(
+                f"- {change['action']}: {change['file_path']}"
+            )
+
+    return {
+        **result,
+        "implementation": implementation,
+    }
 
 
 def run_explorer(project_path: str):

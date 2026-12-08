@@ -347,7 +347,7 @@ def validate_plan_node(state: dict) -> dict:
             "is_valid": is_valid,
             "needs_clarification": needs_clarification,
             "ready_for_implementation": (
-                is_valid and not needs_clarification
+                is_valid
             ),
             "errors": errors,
             "warnings": warnings,
