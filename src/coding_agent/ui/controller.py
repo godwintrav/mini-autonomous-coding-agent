@@ -11,9 +11,20 @@ from coding_agent.planning.workflow import build_planning_graph
 def create_plan(project_path: str, task: str) -> dict:
     """Run the planning workflow and return its plan and validation."""
 
-    root = Path(project_path).expanduser().resolve()
+    if not project_path or not project_path.strip():
+        raise ValueError("Enter the absolute path to a project directory.")
+
+    root = Path(project_path.strip()).expanduser()
+    if not root.is_absolute():
+        raise ValueError(
+            "Project path must be absolute on the machine running Gradio."
+        )
+
+    root = root.resolve()
     if not root.exists() or not root.is_dir():
-        raise ValueError(f"Project directory does not exist: {root}")
+        raise ValueError(
+            f"Project directory does not exist on the Gradio host: {root}"
+        )
     if not task.strip():
         raise ValueError("Describe the change you want the agent to make.")
 

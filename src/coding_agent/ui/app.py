@@ -90,14 +90,15 @@ def build_app() -> gr.Blocks:
     with gr.Blocks(title="Mini Autonomous Coding Agent") as app:
         gr.Markdown(
             "# Mini Autonomous Coding Agent\n"
-            "Choose a project, describe a change, review the generated plan, "
-            "then approve it to run implementation."
+            "Enter a project directory on the machine running this app, "
+            "describe a change, review the plan, then approve implementation. "
+            "The path must be absolute."
         )
 
         with gr.Row():
             project_path = gr.Textbox(
                 label="Project path",
-                placeholder="/path/to/your/project",
+                placeholder="/absolute/path/on/the/Gradio/host/project",
                 scale=2,
             )
             task = gr.Textbox(

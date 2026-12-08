@@ -155,11 +155,16 @@ Launch the Gradio UI to visually review plans and manage implementation:
 uv run mini-autonomous-coding-agent-ui
 ```
 
-1. Enter the absolute path to your Python project.
+1. Enter the absolute path to your Python project on the machine running Gradio.
 2. Describe the change you want to make.
 3. Click **Generate plan** to see the agent's research and proposed steps.
 4. If the plan is valid, click **Approve plan and implement**.
 5. View the resulting file diffs in the "Changed files" section.
+
+The project path is read by the Gradio server. When you run the UI locally,
+that is your machine. When the UI is hosted remotely, the path must exist on
+the host machine; a path from your browser device is not accessible to the
+server.
 
 ## Technologies Used
 
