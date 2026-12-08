@@ -1,4 +1,6 @@
 
+import subprocess
+import sys
 from pathlib import Path
 
 from langchain_core.tools import tool
@@ -36,6 +38,8 @@ def create_implementation_tools(
     project_path: str,
     tracker: ChangeTracker,
 ):
+    root = Path(project_path).resolve()
+
     @tool
     def write_file(file_path: str, content: str) -> str:
         """Create a new text file inside the project.
@@ -120,4 +124,76 @@ def create_implementation_tools(
 
         return f"Successfully modified {file_path}"
 
-    return [write_file, edit_file]
+    @tool
+    def run_tests(test_files: list[str]) -> str:
+        """Run named Python test files inside the approved project.
+
+        Use only when the current implementation step or its validation
+        criteria require tests. This runs pytest with the agent's Python
+        interpreter, from the project root, without invoking a shell.
+        Pass project-relative test file paths such as
+        tests/test_order_service.py.
+        """
+
+        if not test_files:
+            raise ValueError("Provide at least one test file path")
+
+        resolved_test_files = []
+        for file_path in test_files:
+            target = resolve_project_file(str(root), file_path)
+
+            if not target.is_file() or target.suffix != ".py":
+                raise ValueError(
+                    f"Test path must be an existing Python file: {file_path}"
+                )
+
+            if not (
+                target.name.startswith("test_")
+                or target.name.endswith("_test.py")
+            ):
+                raise ValueError(
+                    f"Path does not look like a Python test file: {file_path}"
+                )
+
+            resolved_test_files.append(
+                target.relative_to(root).as_posix()
+            )
+
+        try:
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "-q",
+                    *resolved_test_files,
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            output = error.stdout or ""
+            if isinstance(output, bytes):
+                output = output.decode(errors="replace")
+            return (
+                "Tests timed out after 120 seconds.\n"
+                f"{output[-20000:]}"
+            )
+        except OSError as error:
+            return f"Unable to start pytest: {error}"
+
+        output = "\n".join(
+            part.strip()
+            for part in (completed.stdout, completed.stderr)
+            if part and part.strip()
+        )
+        outcome = "passed" if completed.returncode == 0 else "failed"
+        return (
+            f"pytest {outcome} (exit code {completed.returncode}).\n"
+            f"{output[-20000:]}"
+        )
+
+    return [write_file, edit_file, run_tests]

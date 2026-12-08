@@ -14,6 +14,7 @@ def run_implementation(
     validation: dict,
     approved: bool,
     max_tool_iterations: int = 8,
+    max_step_retries: int = 2,
 ):
     """
     Execute an approved implementation plan.
@@ -73,6 +74,8 @@ def run_implementation(
         "changes": [],
         "tool_iterations": 0,
         "max_tool_iterations": max_tool_iterations,
+        "step_review_attempts": 0,
+        "max_step_retries": max_step_retries,
         "errors": [],
         "status": "running",
     }

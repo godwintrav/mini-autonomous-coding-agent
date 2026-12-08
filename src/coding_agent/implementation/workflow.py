@@ -18,6 +18,7 @@ from coding_agent.implementation.nodes import (
     record_tool_iteration_node,
     capture_changes_node,
     evaluate_step_node,
+    prepare_step_retry_node,
     route_after_evaluation,
     advance_step_node,
     route_after_advance,
@@ -76,6 +77,11 @@ def build_implementation_graph(
     graph.add_node(
         "evaluate_step",
         evaluate_step_node,
+    )
+
+    graph.add_node(
+        "prepare_step_retry",
+        prepare_step_retry_node,
     )
 
     graph.add_node(
@@ -141,9 +147,12 @@ def build_implementation_graph(
         route_after_evaluation,
         {
             "advance": "advance_step",
+            "retry": "prepare_step_retry",
             "fail": "fail_step",
         },
     )
+
+    graph.add_edge("prepare_step_retry", "implementation_agent")
 
     # Decide whether another step remains.
     graph.add_conditional_edges(

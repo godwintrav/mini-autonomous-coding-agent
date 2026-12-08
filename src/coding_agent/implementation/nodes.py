@@ -2,6 +2,7 @@
 import json
 
 from langchain_core.messages import (
+    HumanMessage,
     SystemMessage,
     RemoveMessage,
 )
@@ -24,6 +25,7 @@ You have access to tools for:
 - Getting file dependencies.
 - Creating new files.
 - Modifying existing files.
+- Running named Python test files with the project test runner.
 
 IMPORTANT RULES:
 
@@ -39,10 +41,15 @@ IMPORTANT RULES:
 9. Do not make unrelated modifications.
 10. If a tool fails, investigate the error before trying again.
 11. Do not claim a modification succeeded unless the tool confirms it.
-12. Do not run tests or shell commands.
+12. Do not run shell commands. When a step's validation requires tests,
+    use run_tests with the named test files and report its actual output.
 13. Do not modify files outside the approved project.
 14. Do not start implementing future steps.
 15. If the current step cannot be completed safely, explain why.
+16. Complete every file and acceptance criterion listed in the current
+    step before summarizing it. If tests are listed, add or update those
+    tests as part of the step.
+17. If review feedback is provided, address each blocker before finishing.
 
 When the current step is complete, provide a concise summary
 of what you implemented.
@@ -71,6 +78,10 @@ Rules:
    completed without file modifications when the evidence supports it.
 5. Do not invent successful changes.
 6. If uncertain, mark the step incomplete and explain the blocker.
+7. Check every file and validation requirement explicitly listed in the
+   current step. A code change without its requested tests is incomplete.
+8. For requested tests, inspect the test file and changed tests in the
+   recorded diffs; do not assume tests exist just because the agent says so.
 
 Return a structured review.
 """
@@ -93,11 +104,32 @@ def prepare_step_node(state: dict) -> dict:
     return {
         "current_step": current_step,
         "tool_iterations": 0,
+        "step_review_attempts": 0,
         "step_change_start": len(state.get("changes", [])),
         "step_review": {},
         "messages": [
             RemoveMessage(id=REMOVE_ALL_MESSAGES)
         ],
+    }
+
+
+def prepare_step_retry_node(state: dict) -> dict:
+    """Send review feedback back to the agent for a bounded repair attempt."""
+
+    review = state.get("step_review", {})
+    blockers = review.get("blockers", [])
+    feedback = [
+        "The step review found that this step is incomplete.",
+        f"Review summary: {review.get('summary', 'No summary provided.')}",
+        "Address each blocker below, using the project tools as needed, "
+        "then finish the current step:",
+    ]
+    feedback.extend(f"- {blocker}" for blocker in blockers)
+
+    return {
+        "step_review_attempts": state.get("step_review_attempts", 0) + 1,
+        "tool_iterations": 0,
+        "messages": [HumanMessage(content="\n".join(feedback))],
     }
 
 
@@ -222,6 +254,12 @@ def route_after_evaluation(state: dict) -> str:
 
     if review.get("completed") is True:
         return "advance"
+
+    if (
+        state.get("step_review_attempts", 0)
+        < state.get("max_step_retries", 2)
+    ):
+        return "retry"
 
     return "fail"
 

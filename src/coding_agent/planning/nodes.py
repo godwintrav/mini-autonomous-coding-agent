@@ -107,10 +107,12 @@ Requirements:
 4. Identify concrete test files in test_files.
 5. Every new file must be included in an implementation step.
 6. Every test file must be included in an implementation step.
-7. Include a test strategy.
-8. Identify assumptions and unresolved questions.
-9. Do not silently invent missing requirements or data sources.
-10. Preserve existing APIs and behavior unless the task explicitly requires changing them.
+7. Keep implementation and its directly related tests in the same step
+   whenever practical, so each step can be reviewed as a complete change.
+8. Include a test strategy.
+9. Identify assumptions and unresolved questions.
+10. Do not silently invent missing requirements or data sources.
+11. Preserve existing APIs and behavior unless the task explicitly requires changing them.
 
 API compatibility:
 
@@ -409,6 +411,8 @@ Rules:
 9. Do not remove a legitimate open question just to make the plan appear complete.
 10. If information is genuinely missing, add it to open_questions.
 11. Keep implementation steps in a logical execution order.
+12. Keep implementation and its directly related tests in the same step
+    whenever practical, so each step can be reviewed as a complete change.
 
 Do not make a plan pass validation by removing required
 implementation steps, test files or relevant files.

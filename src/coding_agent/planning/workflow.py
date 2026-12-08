@@ -1,6 +1,6 @@
 
 from langgraph.graph import StateGraph, START, END
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt import ToolNode
 
 from coding_agent.planning.state import PlanningState
 from coding_agent.explorer.tools import create_explorer_tools
@@ -73,21 +73,12 @@ def build_planning_graph(project_path: str):
 
     graph.add_conditional_edges(
         "planning_agent",
-        tools_condition,
+        route_after_research,
         {
             "tools": "tools",
-            END: "capture_research_report",
+            "capture_research_report": "capture_research_report",
         },
     )
-
-    graph.add_conditional_edges(
-    "planning_agent",
-    route_after_research,
-    {
-        "tools": "tools",
-        "capture_research_report": "capture_research_report",
-    },
-)
 
     graph.add_edge("tools", "planning_agent")
 

@@ -12,12 +12,14 @@ dependencies = [
     "langchain-ollama>=1.2.0",
     "langchain-openai>=1.8.5",
     "langgraph>=1.2.24",
+    "gradio>=5.0,<6.0",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
 mini-autonomous-coding-agent = "coding_agent:main"
+mini-autonomous-coding-agent-ui = "coding_agent.ui.app:launch"
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]

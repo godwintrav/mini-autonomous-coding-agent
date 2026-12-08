@@ -13,6 +13,8 @@ class ImplementationState(TypedDict, total=False):
     # Step execution
     current_step_index: int
     current_step: dict
+    step_review_attempts: int
+    max_step_retries: int
     completed_steps: list[int]
     step_summaries: list[str]
     step_change_start: int
